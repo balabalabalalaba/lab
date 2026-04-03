@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>E403实验室材料库 | 小马宝莉风格物料管理 (云同步版)</title>
+    <!-- Firebase SDK -->
+    <script type="module">
+        // 在此处粘贴您的 Firebase 配置信息
+        // 从 Firebase 控制台获取的配置
+        const firebaseConfig = {
+            apiKey: "AIzaSyBdIRS5nb1wG3OOKDNOKmF2kdBzESrUq5E",
+            authDomain: "inputoutput-845ce.firebaseapp.com",
+            projectId: "inputoutput-845ce",
+            storageBucket: "inputoutput-845ce.firebasestorage.app",
+            messagingSenderId: "284072979087",
+            appId: "1:284072979087:web:a6e0175d32dcd453279efa",
+            measurementId: "G-N485XKZXNW"
+          };
+        // 将配置挂载到 window 对象上，供后续脚本使用
+        window.firebaseConfig = firebaseConfig;
+    </script>
+    <!-- 引入 Firebase 模块 -->
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+                "firebase/firestore": "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
+            }
+        }
+    </script>
+    <!-- 字体和图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* 完全相同的样式代码，保留原风格 (省略重复，实际使用时复制完整样式) */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Quicksand', sans-serif; }
+        body { background: linear-gradient(145deg, #fdeef9 0%, #ffe6f0 100%); min-height: 100vh; padding: 2rem 1.5rem; position: relative; overflow-x: auto; }
+        body::before { content: "🦄✨🌈"; font-size: 120px; position: fixed; bottom: 10px; right: 10px; opacity: 0.1; pointer-events: none; z-index: 0; }
+        .container { max-width: 1400px; margin: 0 auto; position: relative; z-index: 2; }
+        .pony-header { text-align: center; margin-bottom: 2rem; }
+        .pony-header h1 { font-family: 'Fredoka One', cursive; font-size: 3rem; background: linear-gradient(135deg, #FF9FDB, #FFB347, #FFD966, #9AD0F5, #C5A3FF); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 4px 4px 12px rgba(255,200,220,0.6); }
+        .rainbow-bar { height: 8px; width: 100%; background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFE55C, #6BCB77, #4D96FF, #C084FC, #F9A8D4); border-radius: 10px; margin: 20px 0 25px; }
+        .toolbar { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
+        .btn-add { background: #ffb7c5; border: none; padding: 12px 28px; border-radius: 50px; font-weight: 700; font-size: 1rem; color: #5a2e42; cursor: pointer; transition: all 0.2s; box-shadow: 0 6px 0 #b35f7a; display: flex; align-items: center; gap: 12px; }
+        .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.8rem; margin-bottom: 3rem; }
+        .material-card { background: rgba(255,254,250,0.95); border-radius: 42px; padding: 1.2rem; box-shadow: 0 20px 30px -12px rgba(241,147,187,0.25); cursor: pointer; border: 2px solid rgba(255,210,230,0.8); position: relative; transition: 0.2s; }
+        .material-card:hover { transform: translateY(-6px); border-color: #ffb3cf; }
+        .material-name { font-size: 1.5rem; font-weight: 800; color: #9b4b6e; display: flex; align-items: center; gap: 8px; }
+        .material-qty { font-size: 2.4rem; font-weight: 800; color: #d46b8f; background: #fff0f5; display: inline-block; padding: 0.2rem 1rem; border-radius: 60px; margin: 0.6rem 0 0.8rem; }
+        .delete-btn { background: #ffe2ed; border: none; padding: 8px 14px; border-radius: 40px; color: #c96994; cursor: pointer; font-size: 0.85rem; }
+        .log-section { background: rgba(255,248,245,0.85); border-radius: 40px; padding: 1.5rem; margin-top: 20px; }
+        .log-table { width: 100%; border-collapse: collapse; background: white; border-radius: 28px; overflow: hidden; }
+        .log-table th { background: #ffecf2; color: #ac5980; padding: 12px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(230,180,200,0.6); backdrop-filter: blur(5px); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-card { background: #fffafc; border-radius: 52px; max-width: 450px; width: 90%; padding: 2rem; box-shadow: 0 30px 40px rgba(129,56,86,0.3); }
+        /* 其他样式与原来相同，此处省略以保证代码简洁，实际使用时复制完整样式 */
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="pony-header"><h1>✨ E403实验室材料库 ✨</h1><div class="pony-sub"><i class="fas fa-cloud-upload-alt"></i> 云端同步 · 魔法仓库</div></div>
+    <div class="rainbow-bar"></div>
+    <div class="toolbar"><button class="btn-add" id="openAddModalBtn"><i class="fas fa-magic"></i> 新增零件 +</button></div>
+    <div class="inventory-grid" id="inventoryGrid">加载中...</div>
+    <div class="log-section"><div class="log-title"><i class="fas fa-scroll"></i> 📜 出入库魔法手账</div><div class="log-table-wrapper"><table class="log-table"><thead><tr><th>时间</th><th>零件</th><th>类型</th><th>数量变化</th><th>操作人</th><th>备注</th></tr></thead><tbody id="logTableBody"><tr><td colspan="6">✨ 加载记录中 ✨</td></tr></tbody></table></div></div>
+    <footer>🌈 数据云端保存 · 多设备同步 🦄</footer>
+</div>
+
+<!-- 模态框结构相同（略，完整见原版） -->
+<div id="transactionModal" class="modal">...</div>
+<div id="addItemModal" class="modal">...</div>
+
+<script type="module">
+    import { initializeApp } from 'firebase/app';
+    import { getFirestore, collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, query, orderBy, limit, writeBatch } from 'firebase/firestore';
+
+    // 初始化 Firebase
+    const app = initializeApp(window.firebaseConfig);
+    const db = getFirestore(app);
+    
+    // 集合引用
+    const itemsCollection = collection(db, 'items');
+    const logsCollection = collection(db, 'logs');
+
+    // 实时监听物品变化
+    let items = [];
+    let unsubscribeItems = null;
+    let unsubscribeLogs = null;
+
+    // 渲染函数
+    function renderItems() {
+        const grid = document.getElementById('inventoryGrid');
+        if (!items.length) {
+            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px;">✨ 暂无零件，点击「新增零件」添加 ✨</div>`;
+            return;
+        }
+        grid.innerHTML = items.map(item => `
+            <div class="material-card" data-id="${item.id}" data-name="${escapeHtml(item.name)}" data-qty="${item.quantity}">
+                <div class="material-name"><i class="fas fa-cube"></i> ${escapeHtml(item.name)}</div>
+                <div class="material-qty">📦 ${item.quantity} 个</div>
+                <div class="card-footer"><span class="hint-text"><i class="fas fa-hand-pointer"></i> 点击出入库</span>
+                <button class="delete-btn" data-id="${item.id}"><i class="fas fa-trash-alt"></i> 删除</button></div>
+            </div>
+        `).join('');
+        // 绑定事件
+        document.querySelectorAll('.material-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                if (e.target.classList.contains('delete-btn') || e.target.closest('.delete-btn')) return;
+                const id = card.dataset.id, name = card.dataset.name, qty = card.dataset.qty;
+                openTransactionModal(id, name, qty);
+            });
+        });
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                if (confirm('确定删除此零件吗？')) {
+                    await deleteDoc(doc(db, 'items', id));
+                }
+            });
+        });
+    }
+
+    function renderLogs(logsArray) {
+        const tbody = document.getElementById('logTableBody');
+        if (!logsArray.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-log">🦄 暂无记录，点击卡片开始魔法记录~ 🦄</td></tr>';
+            return;
+        }
+        tbody.innerHTML = logsArray.map(log => {
+            const typeText = log.type === 'buy' ? '买入' : '使用';
+            const changeDisplay = log.quantityChange > 0 ? `+${log.quantityChange}` : `${log.quantityChange}`;
+            return `<tr>
+                <td>${log.timestamp}</td>
+                <td><strong>${escapeHtml(log.itemName)}</strong></td>
+                <td><span class="${log.type === 'buy' ? 'badge-buy' : 'badge-use'}">${typeText}</span></td>
+                <td style="color:${log.quantityChange>0?'#2e7d64':'#c95a3e'}">${changeDisplay}</td>
+                <td>${escapeHtml(log.operator)}</td>
+                <td>${escapeHtml(log.remark || '—')}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    // 监听 Firestore 数据
+    function startFirestoreSync() {
+        // 监听 items
+        unsubscribeItems = onSnapshot(query(itemsCollection), (snapshot) => {
+            items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderItems();
+        });
+        // 监听 logs (按时间倒序，限制最近100条)
+        unsubscribeLogs = onSnapshot(query(logsCollection, orderBy('timestamp', 'desc'), limit(200)), (snapshot) => {
+            const logsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderLogs(logsData);
+        });
+    }
+
+    // 添加日志
+    async function addLog(itemName, type, quantityChange, operator, remark) {
+        await addDoc(logsCollection, {
+            itemName, type, quantityChange, operator: operator.trim() || "匿名小马",
+            remark: remark || "", timestamp: new Date().toLocaleString(),
+            createdAt: new Date()
+        });
+    }
+
+    // 更新库存
+    async function updateItemQuantity(itemId, operation, qty, operator, remark) {
+        const itemRef = doc(db, 'items', itemId);
+        const itemDoc = await getDoc(itemRef);
+        if (!itemDoc.exists()) return false;
+        const item = itemDoc.data();
+        let newQty = item.quantity;
+        let changeValue = 0;
+        let logType = '';
+        if (operation === 'buy') {
+            newQty = item.quantity + qty;
+            changeValue = qty;
+            logType = 'buy';
+        } else if (operation === 'use') {
+            if (item.quantity < qty) {
+                alert(`库存不足！当前 ${item.name} 仅有 ${item.quantity} 个，无法使用 ${qty} 个。`);
+                return false;
+            }
+            newQty = item.quantity - qty;
+            changeValue = -qty;
+            logType = 'use';
+        }
+        await updateDoc(itemRef, { quantity: newQty });
+        await addLog(item.name, logType, changeValue, operator, remark);
+        return true;
+    }
+
+    // 新增零件
+    async function addNewItem(name, initialQty) {
+        if (!name.trim()) { alert("请输入零件名称"); return false; }
+        const exists = items.some(i => i.name.toLowerCase() === name.toLowerCase());
+        if (exists) { alert(`零件 "${name}" 已存在`); return false; }
+        const newItem = { name: name.trim(), quantity: Number(initialQty) };
+        await addDoc(itemsCollection, newItem);
+        await addLog(name, 'buy', Number(initialQty), '系统', '✨ 新增物料');
+        return true;
+    }
+
+    // 辅助函数
+    function escapeHtml(str) { return str?.replace(/[&<>]/g, function(m) { return {'&':'&amp;','<':'&lt;','>':'&gt;'}[m]; }) || ''; }
+    
+    // 模态框相关 (与之前相同，但需引入 getDoc)
+    let currentTransItem = null;
+    async function openTransactionModal(id, name, qty) {
+        currentTransItem = { id, name, currentQty: parseInt(qty) };
+        document.getElementById('modalItemInfo').innerHTML = `🧪 当前零件：${escapeHtml(name)} &nbsp; 📦 库存：${qty} 个`;
+        document.getElementById('transactionModal').style.display = 'flex';
+    }
+    async function confirmTransaction() {
+        if (!currentTransItem) return;
+        const type = document.getElementById('transType').value;
+        let qty = parseInt(document.getElementById('transQty').value);
+        let operator = document.getElementById('operator').value;
+        let remark = document.getElementById('remark').value;
+        if (isNaN(qty) || qty <= 0) { alert("数量必须大于0"); return; }
+        if (!operator.trim()) operator = "未知小马";
+        const success = await updateItemQuantity(currentTransItem.id, type, qty, operator, remark);
+        if (success) closeTransactionModal();
+    }
+    function closeTransactionModal() { document.getElementById('transactionModal').style.display = 'none'; currentTransItem = null; }
+    async function handleAddItem() {
+        const name = document.getElementById('newItemName').value;
+        const qty = parseInt(document.getElementById('newItemQty').value) || 0;
+        await addNewItem(name, qty);
+        closeAddModal();
+    }
+    function closeAddModal() { document.getElementById('addItemModal').style.display = 'none'; }
+
+    // 挂载UI事件
+    document.getElementById('openAddModalBtn').onclick = () => document.getElementById('addItemModal').style.display = 'flex';
+    document.getElementById('closeAddModalBtn').onclick = closeAddModal;
+    document.getElementById('confirmAddBtn').onclick = handleAddItem;
+    document.getElementById('closeTransModalBtn').onclick = closeTransactionModal;
+    document.getElementById('confirmTransBtn').onclick = confirmTransaction;
+    window.onclick = (e) => { if(e.target.classList.contains('modal')) closeTransactionModal(); closeAddModal(); };
+
+    // 启动同步
+    startFirestoreSync();
+
+    // 由于需要 getDoc，动态导入
+    import { getDoc } from 'firebase/firestore';
+    window.getDoc = getDoc;
+</script>
+</body>
+</html>
