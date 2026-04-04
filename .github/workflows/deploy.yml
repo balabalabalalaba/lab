@@ -1,11 +1,12 @@
-name: Build and Deploy
+name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]  # 如果你的默认分支是 master，改成 master
+  workflow_dispatch:  # 允许手动触发
 
 jobs:
-  build-and-deploy:
+  deploy:
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -14,29 +15,15 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install dependencies
-        run: npm ci
-        # 如果你没有 package.json，可以删除这步
-
-      - name: Build project
-        run: npm run build
-        # 如果你没有构建步骤，可以删除这步
-
-      # 👇👇👇 关键：替换 API Key 的步骤 👇👇👇
-      - name: Replace API Key
+      # 👇 关键步骤：替换 API Key
+      - name: Replace Firebase API Key
         run: |
-          sed -i "s/__FIREBASE_API_KEY__/${{ secrets.FIREBASE_API_KEY }}/g" index.html
-      
-      # 如果你的 index.html 在子文件夹里，比如 dist/index.html
-      # 改成：sed -i "s/__FIREBASE_API_KEY__/${{ secrets.FIREBASE_API_KEY }}/g" dist/index.html
+          # 将 __FIREBASE_API_KEY__ 替换为 Secrets 中的真实 API Key
+          sed -i "s/__FIREBASE_API_KEY__/${{ secrets.API_KEY }}/g" index.html
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist  # 改成你的构建输出目录，如果是根目录就改成 ./
+          publish_dir: ./  # 发布整个根目录
+          keep_files: false  # 每次部署清空旧文件
