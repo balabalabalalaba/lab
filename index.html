@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>E403实验室材料库 | 物理即魔法</title>
+    
+    <script type="module">
+        const firebaseConfig = {
+            apiKey: "AIzaSyBdIRS5nb1wG3OOKDNOKmF2kdBzESrUq5E",
+            authDomain: "inputoutput-845ce.firebaseapp.com",
+            projectId: "inputoutput-845ce",
+            storageBucket: "inputoutput-845ce.firebasestorage.app",
+            messagingSenderId: "284072979087",
+            appId: "1:284072979087:web:a6e0175d32dcd453279efa",
+            measurementId: "G-N485XKZXNW"
+        };
+        window.firebaseConfig = firebaseConfig;
+    </script>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+                "firebase/firestore": "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
+            }
+        }
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;500;600;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+    
+    <style>
+        * { 
+            margin: 0; padding: 0; box-sizing: border-box; 
+            font-family: 'Quicksand', 'ZCOOL KuaiLe', 'Microsoft YaHei', sans-serif; 
+        }
+        
+        body { 
+            background: linear-gradient(145deg, #fdeef9 0%, #ffe6f0 100%); 
+            min-height: 100vh; padding: 2rem 1.5rem; 
+            position: relative; overflow-x: hidden;
+        }
+        
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #ffb7c5, #C5A3FF);
+            z-index: 9999; display: flex; justify-content: center; align-items: center;
+            transition: 0.5s;
+        }
+        .login-card {
+            background: white; padding: 3rem; border-radius: 50px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1); text-align: center;
+            width: 90%; max-width: 400px; border: 5px solid #fff;
+        }
+        .login-card h2 { font-family: 'ZCOOL KuaiLe', cursive; color: #9b4b6e; margin-bottom: 1.5rem; font-size: 1.8rem; }
+        .login-card input {
+            width: 100%; padding: 15px; border-radius: 25px; border: 2px solid #ffecf2;
+            margin-bottom: 1.5rem; outline: none; text-align: center; font-size: 1.1rem;
+            font-weight: 700; color: #5a2e42;
+        }
+        .login-card button {
+            background: #ffb7c5; border: none; padding: 12px 40px; border-radius: 30px;
+            color: #5a2e42; font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.4rem;
+            cursor: pointer; box-shadow: 0 5px 0 #b35f7a;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; display: none; } 
+        
+        .pony-header h1 { 
+            font-family: 'Fredoka One', 'ZCOOL KuaiLe', cursive; font-size: 3rem; 
+            background: linear-gradient(135deg, #FF9FDB, #FFB347, #FFD966, #9AD0F5, #C5A3FF);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            text-align: center; margin-bottom: 10px;
+        }
+
+        .rainbow-bar { height: 8px; width: 100%; background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFE55C, #6BCB77, #4D96FF, #C084FC, #F9A8D4); border-radius: 10px; margin: 20px 0 25px; }
+
+        .toolbar { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; }
+        .btn-add { 
+            background: #ffb7c5; border: none; padding: 12px 28px; border-radius: 50px; 
+            font-family: 'ZCOOL KuaiLe', cursive; font-size: 1.3rem; color: #5a2e42; 
+            cursor: pointer; box-shadow: 0 6px 0 #b35f7a; display: flex; align-items: center; gap: 12px;
+        }
+
+        .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.8rem; margin-bottom: 3rem; }
+        .material-card { 
+            background: rgba(255,254,250,0.95); border-radius: 42px; padding: 1.5rem; 
+            box-shadow: 0 15px 30px -10px rgba(241,147,187,0.2); cursor: grab; 
+            border: 2px solid rgba(255,210,230,0.8); transition: 0.2s;
+        }
+        .material-card:hover { transform: translateY(-5px); border-color: #ffb3cf; }
+        .material-name { font-size: 1.5rem; font-weight: 800; color: #9b4b6e; font-family: 'ZCOOL KuaiLe', sans-serif; }
+        .material-qty { 
+            font-size: 2.4rem; font-weight: 800; color: #d46b8f; background: #fff0f5; 
+            display: inline-block; padding: 5px 25px; border-radius: 60px; margin: 10px 0;
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .log-section { background: rgba(255,255,255,0.6); border-radius: 40px; padding: 1.5rem; border: 3px dashed #ffcfe0; }
+        .log-title { font-family: 'ZCOOL KuaiLe', cursive; color: #ac5980; font-size: 1.8rem; margin-bottom: 1rem; }
+        .log-table-wrapper { max-height: 400px; overflow-y: auto; border-radius: 25px; background: white; }
+        .log-table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        .log-table th { 
+            position: sticky; top: 0; background: #ffecf2; color: #ac5980; 
+            padding: 15px; font-weight: 700; font-size: 1rem; font-family: 'ZCOOL KuaiLe', sans-serif;
+        }
+        .log-table td { padding: 12px; text-align: center; border-bottom: 1px solid #fff0f5; font-weight: 600; color: #7a5a6a; font-size: 0.9rem; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(230,180,200,0.6); backdrop-filter: blur(8px); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-card { background: #fff; border-radius: 45px; padding: 2.5rem; width: 90%; max-width: 450px; box-shadow: 0 30px 60px rgba(0,0,0,0.15); }
+        .modal-card h2 { font-family: 'ZCOOL KuaiLe', cursive; color: #9b4b6e; margin-bottom: 1.5rem; text-align: center; font-size: 2rem; }
+        .input-group label { font-family: 'ZCOOL KuaiLe', sans-serif; font-weight: 700; color: #ac5980; display: block; margin-bottom: 8px; font-size: 1.1rem; }
+        .input-group input, .input-group select { width: 100%; padding: 12px 20px; border-radius: 20px; border: 2px solid #ffecf2; margin-bottom: 1rem; font-weight: 600; font-size: 1rem; outline: none; }
+        .modal-btns { display: flex; gap: 15px; }
+        .btn-confirm { flex: 1.5; background: #ffb7c5; border: none; padding: 14px; border-radius: 25px; color: #5a2e42; font-family: 'ZCOOL KuaiLe', cursive; cursor: pointer; box-shadow: 0 5px 0 #b35f7a; font-size: 1.2rem; }
+        .btn-cancel { flex: 1; background: #eee; border: none; border-radius: 25px; color: #777; font-weight: 700; cursor: pointer; font-family: 'ZCOOL KuaiLe', sans-serif; }
+
+        .btn-delete-final { background: #ff6b6b; box-shadow: 0 5px 0 #c94c4c; color: white; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #ffc9d8; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <h2>🔑 魔法准入暗号</h2>
+        <input type="password" id="passInput" placeholder="请输入实验室咒语...">
+        <button id="loginBtn">开启仓库</button>
+        <p id="errorHint" style="color: #ff6b6b; margin-top: 10px; font-weight: 700; display: none;">❌ 暗号错误，请重新施法</p>
+    </div>
+</div>
+
+<div class="container" id="mainApp">
+    <div class="pony-header">
+        <h1>✨ E403实验室材料库 ✨</h1>
+        <p style="text-align: center; font-weight: 700; color: #ac5980;">Physics is Magic 🧪 物理即魔法</p>
+    </div>
+    <div class="rainbow-bar"></div>
+    <div class="toolbar"><button class="btn-add" id="openAddModalBtn"><i class="fas fa-magic"></i> 新增零件</button></div>
+
+    <div class="inventory-grid" id="inventoryGrid">加载中...</div>
+
+    <div class="log-section">
+        <div class="log-title"><i class="fas fa-scroll"></i> 📜 出入库魔法手账</div>
+        <div class="log-table-wrapper">
+            <table class="log-table">
+                <thead>
+                    <tr><th>时间</th><th>零件</th><th>类型</th><th>数量</th><th>操作人</th><th>备注</th></tr>
+                </thead>
+                <tbody id="logTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="transactionModal" class="modal">
+    <div class="modal-card">
+        <h2 id="modalTitle">📦 库存变动</h2>
+        <p id="modalItemInfo" style="text-align:center; margin-bottom:15px; font-weight:700; color:#ac5980;"></p>
+        <div class="input-group">
+            <label>魔法方向</label>
+            <select id="transType"><option value="buy">买入 (增加)</option><option value="use">使用 (消耗)</option></select>
+            <label>数量</label><input type="number" id="transQty" value="1">
+            <label>执行小马</label><input type="text" id="operator" placeholder="谁的名字？">
+            <label>备注</label><input type="text" id="remark">
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeModals()">返回</button>
+            <button class="btn-confirm" id="confirmTransBtn">确认咒语</button>
+        </div>
+    </div>
+</div>
+
+<div id="addItemModal" class="modal">
+    <div class="modal-card">
+        <h2>✨ 召唤新零件</h2>
+        <div class="input-group">
+            <label>零件名称</label><input type="text" id="newItemName">
+            <label>初始数量</label><input type="number" id="newItemQty" value="0">
+            <label>执行小马</label><input type="text" id="newItemOperator" placeholder="谁在施法？">
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeModals()">取消</button>
+            <button class="btn-confirm" id="confirmAddBtn">召唤</button>
+        </div>
+    </div>
+</div>
+
+<div id="deleteConfirmModal" class="modal">
+    <div class="modal-card">
+        <h2>💀 抹除咒语</h2>
+        <p id="deleteItemName" style="text-align:center; margin-bottom:15px; font-weight:700; color:#ff6b6b; font-size:1.2rem;"></p>
+        <p style="text-align:center; margin-bottom:15px; color:#777;">注意：此操作将零件从时空中永久移除！</p>
+        <div class="input-group">
+            <label>执行小马</label>
+            <input type="text" id="deleteOperator" placeholder="输入你的名字以施法...">
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeModals()">停下！</button>
+            <button class="btn-confirm btn-delete-final" id="confirmDeleteBtn">彻底抹除</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from 'firebase/app';
+    import { getFirestore, collection, onSnapshot, doc, updateDoc, addDoc, deleteDoc, query, orderBy, limit, getDoc } from 'firebase/firestore';
+
+    const loginBtn = document.getElementById('loginBtn');
+    const passInput = document.getElementById('passInput');
+    const MAGIC_CODE = "cGh5c2ljc2lzbWFnaWM=";
+
+    loginBtn.onclick = () => {
+        const inputVal = passInput.value.trim().toLowerCase();
+        const inputEncoded = btoa(inputVal);
+        if(inputEncoded === MAGIC_CODE) {
+            document.getElementById('loginOverlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loginOverlay').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                startApp(); 
+            }, 500);
+        } else {
+            document.getElementById('errorHint').style.display = 'block';
+            passInput.value = '';
+        }
+    };
+
+    function startApp() {
+        const app = initializeApp(window.firebaseConfig);
+        const db = getFirestore(app);
+        const itemsColl = collection(db, 'items');
+        const logsColl = collection(db, 'logs');
+
+        onSnapshot(query(itemsColl), (snap) => {
+            const grid = document.getElementById('inventoryGrid');
+            grid.innerHTML = snap.docs.map(d => {
+                const item = d.data();
+                return `
+                    <div class="material-card" data-id="${d.id}" data-name="${item.name}" data-qty="${item.quantity}">
+                        <div class="material-name">💎 ${item.name}</div>
+                        <div class="material-qty">${item.quantity}</div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.8rem; color:#aaa;">点击卡片存取</span>
+                            <button onclick="window.delItem('${d.id}', '${item.name}', ${item.quantity})" style="background:none; border:none; color:#ffb7c5; cursor:pointer;"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.querySelectorAll('.material-card').forEach(card => {
+                card.onclick = (e) => {
+                    if(e.target.closest('button')) return;
+                    openTrans(card.dataset.id, card.dataset.name, card.dataset.qty);
+                }
+            });
+        });
+
+        onSnapshot(query(logsColl, orderBy('createdAt', 'desc'), limit(50)), (snap) => {
+            const tbody = document.getElementById('logTableBody');
+            tbody.innerHTML = snap.docs.map(d => {
+                const l = d.data();
+                let typeText = '变动';
+                let typeColor = '#7a5a6a';
+                if(l.type === 'buy') { typeText = '买入'; typeColor = '#2e7d64'; }
+                else if(l.type === 'use') { typeText = '使用'; typeColor = '#c95a3e'; }
+                else if(l.type === 'delete') { typeText = '抹除'; typeColor = '#ff6b6b'; }
+                else if(l.type === 'create') { typeText = '新增'; typeColor = '#C5A3FF'; } // 紫色代表创造
+
+                return `<tr>
+                    <td style="white-space:nowrap;">${l.timestamp}</td>
+                    <td style="font-weight:800;">${l.itemName}</td>
+                    <td><span style="color:${typeColor}">${typeText}</span></td>
+                    <td style="font-family:'Fredoka One'">${l.quantityChange}</td>
+                    <td>${l.operator}</td>
+                    <td style="font-size:0.8rem">${l.remark}</td>
+                </tr>`;
+            }).join('');
+        });
+
+        Sortable.create(document.getElementById('inventoryGrid'), { animation: 150 });
+
+        // 删除逻辑
+        window.delItem = (id, name, qty) => { 
+            window.deleteTarget = { id, name, qty };
+            document.getElementById('deleteItemName').innerText = `💎 ${name}`;
+            document.getElementById('deleteOperator').value = "";
+            document.getElementById('deleteConfirmModal').style.display = 'flex';
+        };
+
+        document.getElementById('confirmDeleteBtn').onclick = async () => {
+            const op = document.getElementById('deleteOperator').value.trim();
+            if(!op) return alert("请留下你的名字以完成咒语！");
+            
+            const { id, name, qty } = window.deleteTarget;
+            await addDoc(logsColl, {
+                itemName: name,
+                type: 'delete',
+                quantityChange: -qty,
+                operator: op,
+                remark: "⚠ 零件被从库中永久抹除",
+                timestamp: new Date().toLocaleString(),
+                createdAt: new Date()
+            });
+            await deleteDoc(doc(db, 'items', id));
+            closeModals();
+        };
+        
+        const openTrans = (id, name, qty) => {
+            window.activeId = id;
+            document.getElementById('modalItemInfo').innerText = `${name} (现有: ${qty})`;
+            document.getElementById('transactionModal').style.display = 'flex';
+        };
+
+        document.getElementById('confirmTransBtn').onclick = async () => {
+            const type = document.getElementById('transType').value;
+            const qty = parseInt(document.getElementById('transQty').value);
+            const op = document.getElementById('operator').value.trim() || "无名小马";
+            const rem = document.getElementById('remark').value || "";
+            const ref = doc(db, 'items', window.activeId);
+            const snap = await getDoc(ref);
+            const newQty = type === 'buy' ? snap.data().quantity + qty : snap.data().quantity - qty;
+            
+            if(newQty < 0) return alert("库存不够啦！");
+            
+            await updateDoc(ref, { quantity: newQty });
+            await addDoc(logsColl, {
+                itemName: snap.data().name, type, quantityChange: type==='buy'?qty:-qty,
+                operator: op, remark: rem, timestamp: new Date().toLocaleString(), createdAt: new Date()
+            });
+            closeModals();
+            document.getElementById('operator').value = "";
+            document.getElementById('remark').value = "";
+        };
+
+        // --- 核心修改：新增零件自动记入手帐 ---
+        document.getElementById('confirmAddBtn').onclick = async () => {
+            const name = document.getElementById('newItemName').value.trim();
+            const qty = parseInt(document.getElementById('newItemQty').value) || 0;
+            const op = document.getElementById('newItemOperator').value.trim();
+
+            if(!name) return alert("请输入零件名称！");
+            if(!op) return alert("是谁在召唤零件？请留下名字！");
+
+            // 1. 创建零件条目
+            await addDoc(itemsColl, { name, quantity: qty });
+
+            // 2. 自动添加手帐记录
+            await addDoc(logsColl, {
+                itemName: name,
+                type: 'create', // 操作类型：新增
+                quantityChange: qty,
+                operator: op,
+                remark: "✨ 召唤了全新的零件到材料库",
+                timestamp: new Date().toLocaleString(),
+                createdAt: new Date()
+            });
+
+            closeModals();
+            // 重置表单
+            document.getElementById('newItemName').value = "";
+            document.getElementById('newItemQty').value = "0";
+            document.getElementById('newItemOperator').value = "";
+        };
+    }
+
+    window.closeModals = () => { document.querySelectorAll('.modal').forEach(m => m.style.display='none'); };
+    document.getElementById('openAddModalBtn').onclick = () => document.getElementById('addItemModal').style.display='flex';
+</script>
+</body>
+</html>
